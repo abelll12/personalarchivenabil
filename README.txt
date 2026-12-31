@@ -1,0 +1,24 @@
+Save your images here with these exact names:
+plague.jpeg
+crime.jpeg
+tokyo-ghoul.jpeg
+berserk.jpeg
+look-back.jpeg
+gods-will.jpeg
+soul-knight.jpeg
+hades.jpeg
+isaac.jpeg
+persona3.jpeg
+balatro.jpeg
+bloons.jpeg
+fiksi.jpeg
+monster.jpeg
+pulp-fiction.jpeg
+eternal-sunshine.jpeg
+budi-pekerti.jpeg
+your-mother.jpeg
+artist-1.jpeg
+artist-2.jpeg
+artist-3.jpeg
+artist-4.jpeg
+artist-5.jpeg

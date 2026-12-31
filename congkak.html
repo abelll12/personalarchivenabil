@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ms"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Congkak Challenge</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=DM+Sans&display=swap" rel="stylesheet">
+<style>
+:root{--c:#EAE2D3;--b:#421E32;--g:#421E32;--o:#A69B8B}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:16px;text-align:center;color:var(--c);font:16px/1.5 "DM Sans",sans-serif;background:var(--g) repeating-conic-gradient(from 45deg,#ffffff07 0 25%,transparent 0 50%) 0 0/36px 36px}
+h1{font:700 clamp(36px,7vw,68px)/1 "Cormorant Garamond",serif;color:var(--o);margin:12px}
+button,select,a.b{font:inherit;background:var(--c);color:var(--b);border:2px solid var(--o);border-radius:6px;padding:9px 16px;margin:4px;cursor:pointer;text-decoration:none;display:inline-block}
+section{max-width:1040px;margin:auto;animation:in .4s}@keyframes in{from{opacity:0;transform:translateY(8px)}}[hidden]{display:none!important}
+.board{display:grid;grid-template-columns:1.5fr repeat(7,1fr) 1.5fr;gap:clamp(5px,1vw,12px);padding:clamp(10px,2vw,26px);margin:16px 0;border-radius:90px;border:4px solid var(--o);box-shadow:0 18px 40px #0008,inset 0 0 30px #0007;background:repeating-linear-gradient(4deg,#7a4a24 0 7px,#6b3e1d 7px 11px,#80502a 11px 19px)}
+.h{grid-column:var(--x);grid-row:var(--y);position:relative;aspect-ratio:1;width:100%;min-width:0;margin:0;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 50% 35%,#24140a,#4a2a14);box-shadow:inset 0 6px 12px #000a,0 1px 1px #fff4;color:var(--c);transition:transform .15s,box-shadow .15s}
+.h.store{aspect-ratio:auto;grid-row:1/3;border-radius:60px}
+.h b{position:absolute;bottom:4px;left:0;right:0;font-size:clamp(13px,2vw,20px);text-shadow:0 1px 3px #000}
+.h i{position:absolute;width:15%;height:11%;border-radius:50%;background:#efe3c4;box-shadow:inset 0 -2px 0 #a58a5a}
+.h:disabled{cursor:default}.h:enabled{cursor:pointer;box-shadow:inset 0 6px 12px #000a,0 0 0 3px var(--o)}.h:enabled:hover{transform:translateY(-4px)}.h.lit{box-shadow:0 0 0 4px #fff3b0,0 0 18px #ffd96a;transform:scale(1.08)}
+.score{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.score div{border:1px solid var(--o);padding:6px 22px;min-width:150px}.score .now{background:var(--o);color:var(--b)}
+details{max-width:640px;margin:16px auto;text-align:left}summary{cursor:pointer;color:var(--o)}
+@media(max-width:700px){.board{grid-template-columns:1fr 1fr;max-width:250px;margin:16px auto;border-radius:60px;gap:8px 24px}.h{grid-column:calc(3 - var(--y));grid-row:var(--x)}.h.store{grid-column:1/3;grid-row:var(--x);height:80px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<h1>Congkak Challenge</h1>
+<section id="menu">
+<p data-en="Traditional Malay seed game. 7 holes, 98 seeds.">Permainan tradisional Melayu. 7 lubang, 98 buah.</p>
+<select id="diff" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select><br>
+<button id="vsai" data-en="Player vs Computer">Lawan Komputer</button><button id="vs2" data-en="Two Players">Dua Pemain</button>
+<p id="best"></p>
+<a class="b" href="gaming.html">← Gaming Collection</a>
+</section>
+<section id="game" hidden>
+<div class="score"><div id="s0"></div><div id="s1"></div></div>
+<h2 id="status" aria-live="polite"></h2>
+<div class="board" id="board"></div>
+<button id="restart" data-en="Restart">Mula Semula</button><button id="home" data-en="New Game">Permainan Baru</button>
+</section>
+<button id="sound"></button><button id="lang">EN / BM</button>
+<details><summary data-en="Rules">Peraturan</summary><ol id="rules"></ol></details>
+<script>
+// ===== ENGINE: 0-6 lubang P1, 7 rumah P1, 8-14 lubang P2, 15 rumah P2 =====
+const STORE=[7,15], own=(p,i)=>p?i>7&&i<15:i<7;
+const fresh=()=>Array.from({length:16},(_,i)=>i%8===7?0:7);
+const legal=(b,p)=>[...Array(16).keys()].filter(i=>own(p,i)&&b[i]>0);
+const over=b=>!legal(b,0).length||!legal(b,1).length;
+function play(board,p,i){
+  if(!own(p,i)||!board[i]||over(board))return null;
+  const b=board.slice(),steps=[],snap=at=>steps.push({at,b:b.slice()});
+  let hand=b[i],at=i,again=false,n=0;b[i]=0;snap(i);
+  while(hand&&n++<3000){
+    at=(at+1)%16;if(at===STORE[1-p])continue;
+    b[at]++;hand--;snap(at);
+    if(hand)continue;
+    if(at===STORE[p])again=true;
+    else if(b[at]>1){hand=b[at];b[at]=0;snap(at)}
+    else if(own(p,at)&&b[14-at]){b[STORE[p]]+=b[14-at]+1;b[at]=b[14-at]=0;snap(STORE[p])}
+  }
+  if(over(b)){for(let k=0;k<16;k++)if(k%8!==7){b[STORE[k<7?0:1]]+=b[k];b[k]=0}again=false;snap(-1)}
+  return{b,steps,again};
+}
+function search(b,turn,me,depth,a,z){
+  if(over(b)||!depth){const d=b[STORE[me]]-b[STORE[1-me]];return over(b)?d*100:d}
+  const max=turn===me;let best=max?-1e9:1e9;
+  for(const m of legal(b,turn)){
+    const r=play(b,turn,m),v=search(r.b,r.again?turn:1-turn,me,depth-1,a,z);
+    if(max){best=Math.max(best,v);a=Math.max(a,v)}else{best=Math.min(best,v);z=Math.min(z,v)}
+    if(a>=z)break;
+  }
+  return best;
+}
+function choose(b,p,level){
+  const ms=legal(b,p),any=l=>l[Math.random()*l.length|0];
+  if(level==="easy")return any(ms);
+  const rate=m=>{const r=play(b,p,m);
+    if(level==="medium")return(r.again?10:0)+r.b[STORE[p]]-b[STORE[p]];
+    return search(r.b,r.again?p:1-p,p,5,-1e9,1e9)};
+  const s=ms.map(rate),top=Math.max(...s);return any(ms.filter((_,k)=>s[k]===top));
+}
+// ===== UI =====
+const $=s=>document.querySelector(s);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const cfg=load("congkak-cfg",{diff:"medium",sound:true}),best=load("congkak-best",{score:0,w:[0,0]});
+let lang="ms";try{lang=localStorage.getItem("nabil-lang")||"ms"}catch(e){}
+const L=(ms,en)=>lang==="en"?en:ms;
+let board=fresh(),turn=0,ai=true,busy=false,done=false,run=0,audio;
+const name=p=>ai&&p?L("Komputer","Computer"):L("Pemain ","Player ")+(p+1);
+const holes=[...Array(16).keys()].map(i=>{
+  const h=document.createElement("button");h.className="h"+(i%8===7?" store":"");
+  const x=i<7?i+2:i===7?9:i<15?16-i:1,y=i<7?2:i<15&&i>7?1:1;
+  h.style.setProperty("--x",x);h.style.setProperty("--y",y);
+  h.onclick=()=>{if(!busy&&!(ai&&turn))move(i)};$("#board").append(h);return h;
+});
+function draw(b,lit){
+  holes.forEach((h,i)=>{
+    h.innerHTML="";h.classList.toggle("lit",i===lit);
+    for(let k=0;k<Math.min(b[i],24);k++){const s=document.createElement("i"),a=k*2.4,r=7*Math.sqrt(k);
+      s.style.cssText=`left:${42+r*Math.cos(a)}%;top:${38+r*Math.sin(a)*.8}%;transform:rotate(${k*47}deg)`;h.append(s)}
+    h.insertAdjacentHTML("beforeend",`<b>${b[i]}</b>`);
+    h.disabled=busy||done||(ai&&turn===1)||!own(turn,i)||!b[i];
+    h.setAttribute("aria-label",(i%8===7?L("Rumah ","Store "):L("Lubang ","Hole "))+name(i<8?0:1)+": "+b[i]);
+  });
+  [0,1].forEach(p=>{$("#s"+p).textContent=`${name(p)}: ${b[STORE[p]]}`;$("#s"+p).classList.toggle("now",turn===p&&!done)});
+}
+function beep(f){if(!cfg.sound)return;try{audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.setValueAtTime(.08,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.1);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.1)}catch(e){}}
+const wait=t=>new Promise(r=>setTimeout(r,t));
+async function move(i){
+  const r=play(board,turn,i),id=run;if(!r)return;
+  busy=true;draw(board,i);
+  for(const s of r.steps){await wait(r.steps.length>60?90:170);if(id!==run)return;draw(s.b,s.at);beep(300+s.at*25)}
+  board=r.b;if(!r.again)turn=1-turn;busy=false;done=over(board);
+  next(r.again);
+}
+function next(again){
+  draw(board);
+  if(done){
+    const a=board[7],c=board[15],w=a===c?-1:a>c?0:1;
+    $("#status").textContent=w<0?L("Seri!","It's a draw!"):name(w)+L(" menang!"," wins!");
+    best.score=Math.max(best.score,a,ai?0:c);if(ai&&w>=0)best.w[w]++;keep("congkak-best",best);beep(880);return;
+  }
+  $("#status").textContent=(again?L("Jalan lagi: ","Extra turn: "):L("Giliran: ","Turn: "))+name(turn);
+  if(ai&&turn===1){busy=true;const id=run;draw(board);setTimeout(()=>{if(id!==run)return;move(choose(board,1,cfg.diff))},600)}
+}
+function start(){run++;board=fresh();turn=0;busy=done=false;$("#menu").hidden=true;$("#game").hidden=false;next()}
+function text(){
+  document.querySelectorAll("[data-en]").forEach(e=>{e.dataset.ms=e.dataset.ms||e.textContent;e.textContent=L(e.dataset.ms,e.dataset.en)});
+  $("#sound").textContent=L("Bunyi: ","Sound: ")+(cfg.sound?"On":"Off");
+  $("#best").textContent=L("Skor terbaik: ","Best score: ")+best.score+L(". Lawan komputer, menang-kalah: ",". Vs computer, wins-losses: ")+best.w.join("-");
+  $("#rules").innerHTML=L("Pilih lubang sendiri yang berisi. Buah diagih satu-satu lawan arah jam, rumah lawan dilangkau.|Buah terakhir masuk rumah sendiri: jalan lagi.|Buah terakhir di lubang berisi: ambil semua dan terus jalan.|Buah terakhir di lubang kosong sendiri: tembak buah bertentangan (jika ada) bersama buah itu ke rumah.|Lubang kosong lain: giliran tamat.|Tamat apabila satu pihak kosong. Baki masuk rumah pemiliknya, paling banyak menang.","Pick one of your non-empty holes. Seeds drop one by one counterclockwise, skipping the opponent's store.|Last seed in your store: play again.|Last seed in an occupied hole: pick them all up and continue.|Last seed in your own empty hole: capture the opposite seeds (if any) with it into your store.|Any other empty hole: turn ends.|The game ends when one side is empty. Leftovers go to their owner; most seeds wins.").split("|").map(t=>`<li>${t}</li>`).join("");
+  if(!$("#game").hidden){if(done||!busy){draw(board);$("#status").textContent=done?$("#status").textContent:L("Giliran: ","Turn: ")+name(turn)}}
+}
+$("#diff").value=cfg.diff;$("#diff").onchange=e=>{cfg.diff=e.target.value;keep("congkak-cfg",cfg)};
+$("#vsai").onclick=()=>{ai=true;start()};$("#vs2").onclick=()=>{ai=false;start()};
+$("#restart").onclick=start;
+$("#home").onclick=()=>{run++;busy=false;$("#game").hidden=true;$("#menu").hidden=false;text()};
+$("#sound").onclick=()=>{cfg.sound=!cfg.sound;keep("congkak-cfg",cfg);text()};
+$("#lang").onclick=()=>{lang=lang==="en"?"ms":"en";try{localStorage.setItem("nabil-lang",lang)}catch(e){}text()};
+text();
+</script></body></html>
